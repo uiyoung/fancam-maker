@@ -20,7 +20,7 @@
 ## Installation
 
 ```bash
-git clone <저장소 주소> fancam-maker
+git clone https://github.com/uiyoung/fancam-maker.git
 cd fancam-maker
 brew install uv ffmpeg
 uv venv --python 3.12 .venv
@@ -155,3 +155,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 1. 지정한 시점의 박스를 SAM 2에 넣어 그 사람을 영상 끝까지 추적한다. 바로잡은 시점이 있으면 그 시점마다 구간을 나눠 다시 추적한다.
 2. 놓친 프레임은 앞뒤 위치로 보간하고, 가우시안 스무딩으로 카메라 움직임을 부드럽게 만든다.
 3. 크롭 크기는 사람 키(상위 90%)에 `zoom`을 곱해 고정하고, 프레임마다 잘라 FFmpeg로 인코딩한 뒤 원본 오디오를 붙인다.
+
+## License
+
+[AGPL-3.0](LICENSE). 사용한 [Ultralytics](https://github.com/ultralytics/ultralytics)가 AGPL-3.0이라 같은 라이선스를 따른다.
