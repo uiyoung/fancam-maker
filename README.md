@@ -2,6 +2,9 @@
 
 여러 명이 나오는 영상에서 한 사람만 따라가며 크롭해 직캠을 만드는 스크립트.
 
+![fancam-maker GUI](docs/screenshot.jpg)
+<sub>예시 영상: Ultralytics 샘플 이미지 [bus.jpg](https://github.com/ultralytics/assets)로 만든 테스트 영상</sub>
+
 ## Use Cases
 
 - 어린이집·유치원 발표회 영상에서 우리 아이만 따라가는 직캠
