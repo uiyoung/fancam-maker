@@ -1,0 +1,6 @@
+ultralytics==8.4.229
+lap
+opencv-python
+numpy
+fastapi
+uvicorn

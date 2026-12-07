@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>fancam-maker</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">fancam-maker</div>
+      <div class="file-name" id="file-name"></div>
+      <button class="button ghost" id="open-other-button" hidden>다른 영상 열기</button>
+      <div class="job" id="job" hidden>
+        <div class="job-text">
+          <span id="job-label"></span>
+          <span class="job-detail" id="job-detail"></span>
+        </div>
+        <div class="progress"><div class="progress-fill" id="job-progress"></div></div>
+        <button class="button small" id="cancel-button">취소</button>
+      </div>
+    </header>
+
+    <section class="empty" id="empty-state">
+      <div class="empty-card">
+        <h1>직캠을 만들 영상을 열어 주세요</h1>
+        <p>여러 명이 나오는 영상에서 한 사람만 따라가며 잘라 줘요.</p>
+        <button class="button primary large" id="choose-file-button">영상 파일 선택…</button>
+        <form class="path-form" id="path-form">
+          <input id="path-input" type="text" placeholder="또는 파일 경로를 붙여넣기 (/Users/…/영상.mp4)" />
+          <button class="button" type="submit">열기</button>
+        </form>
+        <div class="video-list" id="video-list"></div>
+      </div>
+    </section>
+
+    <main class="workspace" id="workspace" hidden>
+      <section class="stage">
+        <div class="viewer" id="viewer">
+          <video id="video" preload="auto" playsinline></video>
+          <canvas id="overlay"></canvas>
+          <div class="viewer-hint" id="viewer-hint">
+            따라갈 사람을 <b>클릭</b>하세요. 인식이 안 되면 <b>드래그</b>해서 박스를 그려도 돼요.
+          </div>
+        </div>
+
+        <div class="transport">
+          <button class="button icon" data-step="-1s" title="1초 뒤로 (Shift+←)">−1s</button>
+          <button class="button icon" data-step="-1f" title="1프레임 뒤로 (←)">◀︎</button>
+          <button class="button icon play" id="play-button" title="재생/정지 (Space)">▶︎</button>
+          <button class="button icon" data-step="1f" title="1프레임 앞으로 (→)">▶︎▏</button>
+          <button class="button icon" data-step="1s" title="1초 앞으로 (Shift+→)">+1s</button>
+          <div class="time" id="time-display">0.00s</div>
+          <div class="spacer"></div>
+          <button class="button small" id="range-start-button" title="작업 구간 시작 (I)">구간 시작 [I]</button>
+          <button class="button small" id="range-end-button" title="작업 구간 끝 (O)">구간 끝 [O]</button>
+          <button class="button small" id="hide-button" title="대상이 화면 밖에 있는 구간 (H)">숨김 시작 [H]</button>
+        </div>
+
+        <canvas id="timeline"></canvas>
+        <div class="legend">
+          <span><i class="swatch detected"></i>추적됨</span>
+          <span><i class="swatch lost"></i>놓침</span>
+          <span><i class="swatch hidden"></i>숨김</span>
+          <span><i class="swatch untracked"></i>추적 필요</span>
+          <span><i class="swatch anchor"></i>지정한 시점</span>
+          <span><i class="swatch jump"></i>확인 필요</span>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="preview-wrap">
+          <canvas id="preview"></canvas>
+          <div class="preview-empty" id="preview-empty">대상을 지정하고 추적하면<br />여기에 직캠 미리보기가 보여요</div>
+        </div>
+
+        <div class="actions">
+          <button class="button primary" id="track-button">추적하기</button>
+          <button class="button accent" id="render-button">직캠 만들기</button>
+          <div class="status-line" id="status-line"></div>
+        </div>
+
+        <details class="panel" id="problems-panel" open>
+          <summary>확인이 필요한 시점 <span class="count" id="problems-count"></span></summary>
+          <ul class="list" id="problems-list"></ul>
+        </details>
+
+        <details class="panel" open>
+          <summary>지정한 시점 <span class="count" id="anchors-count"></span></summary>
+          <p class="panel-help">박스가 다른 사람으로 넘어갔다면, 그 이후 대상이 잘 보이는 화면에서 대상을 다시 클릭하세요.</p>
+          <ul class="list" id="anchors-list"></ul>
+        </details>
+
+        <details class="panel">
+          <summary>숨김 구간 <span class="count" id="hides-count"></span></summary>
+          <p class="panel-help">대상이 화면 밖에 있던 구간이에요. 카메라는 나간 위치에서 들어온 위치로 천천히 이동해요.</p>
+          <ul class="list" id="hides-list"></ul>
+        </details>
+
+        <details class="panel">
+          <summary>설정</summary>
+          <div class="settings">
+            <label>비율
+              <select id="setting-aspect">
+                <option value="9:16">9:16 세로</option>
+                <option value="3:4">3:4 세로</option>
+                <option value="1:1">1:1 정사각형</option>
+                <option value="16:9">16:9 가로</option>
+              </select>
+            </label>
+            <label>확대 <span class="value" id="zoom-value"></span>
+              <input id="setting-zoom" type="range" min="1.1" max="3" step="0.05" />
+              <small>작을수록 대상이 크게 보여요</small>
+            </label>
+            <label>카메라 부드러움 <span class="value" id="smooth-value"></span>
+              <input id="setting-smooth" type="range" min="0" max="1.5" step="0.05" />
+              <small>화면이 떨리면 키우고, 늦게 따라오면 줄이세요</small>
+            </label>
+            <label>추적 방식
+              <select id="setting-tracker">
+                <option value="sam2">SAM 2 (정확, 느림)</option>
+                <option value="yolo">YOLO (빠름, 겹치면 헷갈림)</option>
+              </select>
+            </label>
+            <label>추적 정밀도
+              <select id="setting-imgsz">
+                <option value="512">빠르게 (512)</option>
+                <option value="640">보통 (640)</option>
+                <option value="1024">정밀하게 (1024, 약 5배 느림)</option>
+              </select>
+            </label>
+            <label>출력 해상도
+              <select id="setting-output-height">
+                <option value="">크롭 크기 그대로</option>
+                <option value="1920">1920 (세로 기준 FHD)</option>
+                <option value="1280">1280</option>
+              </select>
+            </label>
+          </div>
+        </details>
+
+        <div class="panel results" id="results" hidden>
+          <div class="panel-title">완성된 직캠</div>
+          <ul class="list" id="results-list"></ul>
+        </div>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" hidden></div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
